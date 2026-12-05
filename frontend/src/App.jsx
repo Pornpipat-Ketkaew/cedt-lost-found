@@ -1,0 +1,34 @@
+import { Route, Routes } from 'react-router-dom'
+import Navbar from './components/Navbar.jsx'
+import RequireAuth from './components/RequireAuth.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import Home from './pages/Home.jsx'
+import { Login, Register } from './pages/AuthPages.jsx'
+import NotFound from './pages/NotFound.jsx'
+import PostForm from './pages/PostForm.jsx'
+import PostPage from './pages/PostPage.jsx'
+
+export default function App() {
+  return (
+    <>
+      <Navbar />
+      <main className="container main">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/posts/:id" element={<PostPage />} />
+          <Route path="/new" element={<RequireAuth><PostForm /></RequireAuth>} />
+          <Route path="/posts/:id/edit" element={<RequireAuth><PostForm /></RequireAuth>} />
+          <Route path="/me" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <footer className="footer">
+        <div className="container">
+          Made for CEDT, Chulalongkorn University · Help each other get things back 💗
+        </div>
+      </footer>
+    </>
+  )
+}

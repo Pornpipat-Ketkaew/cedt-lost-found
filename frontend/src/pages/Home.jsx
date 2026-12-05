@@ -1,0 +1,175 @@
+import { HandHeart, Inbox, Megaphone, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { api } from '../api.js'
+import { EmptyState, ErrorBox, Spinner } from '../components/Feedback.jsx'
+import PostCard from '../components/PostCard.jsx'
+import { CATEGORIES } from '../constants.js'
+
+const PAGE_SIZE = 12
+const TYPES = [
+  { value: '', label: 'All' },
+  { value: 'LOST', label: 'Lost' },
+  { value: 'FOUND', label: 'Found' },
+]
+
+export default function Home() {
+  // Filters live in the URL (?q=wallet&type=FOUND), so a search can be shared as a link.
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') || ''
+  const type = params.get('type') || ''
+  const category = params.get('category') || ''
+  const status = params.get('status') || 'open'
+
+  const [searchText, setSearchText] = useState(q)
+  const [posts, setPosts] = useState([])
+  const [total, setTotal] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+
+  // Keep the box in sync when the URL changes (for example the Back button).
+  useEffect(() => setSearchText(q), [q])
+
+  // Wait until the user stops typing for 300 ms before searching ("debounce").
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchText.trim() !== q) setFilter('q', searchText.trim())
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchText]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load the first page again whenever a filter changes.
+  useEffect(() => {
+    let cancelled = false // ignore old answers if the user changed filters meanwhile
+    setLoading(true)
+    setError('')
+    api('/posts', { query: { q, type, category, status, limit: PAGE_SIZE } })
+      .then((page) => {
+        if (cancelled) return
+        setPosts(page.items)
+        setTotal(page.total)
+      })
+      .catch((err) => !cancelled && setError(err.message))
+      .finally(() => !cancelled && setLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [q, type, category, status])
+
+  const loadMore = async () => {
+    try {
+      const page = await api('/posts', { query: { q, type, category, status, limit: PAGE_SIZE, offset: posts.length } })
+      setPosts((current) => [...current, ...page.items])
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const filtered = q || type || category || status !== 'open'
+
+  return (
+    <>
+      <section className="hero">
+        <h1>
+          Lost something around CEDT?
+          <br />
+          <span className="accent">Let's get it back.</span>
+        </h1>
+        <p>Search items people found in classrooms and labs, or post what you lost so others can spot it.</p>
+        <div className="hero-actions">
+          <Link to="/new?type=LOST" className="btn btn-lost">
+            <Megaphone size={18} /> I lost something
+          </Link>
+          <Link to="/new?type=FOUND" className="btn btn-found">
+            <HandHeart size={18} /> I found something
+          </Link>
+        </div>
+      </section>
+
+      <section className="filters">
+        <label className="search-box">
+          <Search size={18} />
+          <input
+            type="search"
+            placeholder="Search: wallet, AirPods, ENG4 301…"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            aria-label="Search posts"
+          />
+        </label>
+
+        <div className="filter-row">
+          <div className="segmented" role="group" aria-label="Post type">
+            {TYPES.map((option) => (
+              <button
+                key={option.value}
+                className={type === option.value ? 'active' : ''}
+                onClick={() => setFilter('type', option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <select value={category} onChange={(event) => setFilter('category', event.target.value)} aria-label="Category">
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={status === 'all'}
+              onChange={(event) => setFilter('status', event.target.checked ? 'all' : '')}
+            />
+            Show returned items
+          </label>
+        </div>
+      </section>
+
+      <ErrorBox>{error}</ErrorBox>
+
+      {loading ? (
+        <Spinner />
+      ) : posts.length === 0 ? (
+        <EmptyState icon={Inbox} title={filtered ? 'Nothing matches your search' : 'No posts yet'}>
+          <p>{filtered ? 'Try other words, or clear the filters.' : 'Be the first to post a lost or found item.'}</p>
+          {filtered && (
+            <button className="btn btn-ghost" onClick={() => { setSearchText(''); setParams({}, { replace: true }) }}>
+              Clear filters
+            </button>
+          )}
+        </EmptyState>
+      ) : (
+        <>
+          <p className="result-count">
+            {total} {total === 1 ? 'item' : 'items'}
+          </p>
+          <div className="grid">
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+          {posts.length < total && (
+            <div className="center">
+              <button className="btn btn-ghost" onClick={loadMore}>
+                Show more
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
