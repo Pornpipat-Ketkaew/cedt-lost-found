@@ -19,6 +19,7 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 - **Staff role.** TAs and office staff can close or remove any post.
 - **Safe photo uploads.** Every upload is checked, resized, and re-saved, which also strips hidden GPS data.
 - **Works on phones.**
+- **Privacy notice and "delete my account"** (PDPA).
 
 | Owner reviewing a claim | Posting an item | Phone |
 | --- | --- | --- |
@@ -33,7 +34,8 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 | Database | PostgreSQL |
 | Auth | bcrypt password hashing, JWT bearer tokens |
 | Images | Pillow |
-| Tests and CI | pytest (30 tests, run on real PostgreSQL), GitHub Actions |
+| Tests and CI | pytest (33 tests, run on real PostgreSQL), GitHub Actions |
+| Hosting (free tiers) | Render (API), Neon (PostgreSQL), Vercel (frontend) |
 
 ## How it fits together
 
@@ -41,10 +43,9 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 flowchart LR
     Browser["React app<br/>(browser)"] -- "JSON over HTTP<br/>+ login token" --> API["FastAPI<br/>backend"]
     API -- "SQL via SQLAlchemy" --> DB[("PostgreSQL")]
-    API -- "save / read" --> Files["uploads/<br/>photos"]
 ```
 
-The database has three tables:
+The database has three main tables (plus a `photos` table that stores image bytes, so photos survive restarts on free hosting):
 
 ```mermaid
 erDiagram
@@ -101,7 +102,7 @@ Tests use a temporary SQLite file by default. To run them on PostgreSQL like CI 
 | --- | --- | --- | --- |
 | POST | `/auth/register` | anyone | Create an account, returns a token |
 | POST | `/auth/login` | anyone | Log in, returns a token |
-| GET / PATCH | `/auth/me` | logged in | Your profile |
+| GET / PATCH / DELETE | `/auth/me` | logged in | Your profile, or delete your account and data |
 | GET | `/posts` | anyone | Browse and search (`q`, `type`, `category`, `status`, `limit`, `offset`) |
 | POST | `/posts` | logged in | Create a post |
 | GET | `/posts/{id}` | anyone | One post (secret detail only for its poster) |
@@ -116,6 +117,7 @@ Tests use a temporary SQLite file by default. To run them on PostgreSQL like CI 
 | POST / GET | `/claims/{id}/photo` | claimer / both people | Private proof photo |
 | DELETE | `/claims/{id}` | claimer | Withdraw a pending claim |
 | GET | `/me/posts`, `/me/claims` | logged in | Your posts and claims |
+| GET | `/photos/posts/{name}` | anyone | A post photo |
 
 ## Project structure
 
@@ -127,7 +129,7 @@ backend/
   models.py      tables: User, Post, Claim
   schemas.py     what the API accepts and returns
   security.py    passwords, tokens, "who is calling?"
-  storage.py     safe photo uploads
+  storage.py     safe photo uploads (stored in the database)
   routers/       auth.py, posts.py, claims.py
   seed.py        demo data
   tests/         pytest tests
@@ -150,12 +152,22 @@ Set these in `backend/.env` (see `.env.example`):
 | `ALLOWED_EMAIL_DOMAINS` | any | e.g. `student.chula.ac.th,chula.ac.th` |
 | `CORS_ORIGINS` | `http://localhost:5173` | Where the frontend runs |
 
+## Deploy
+
+| Part | Service | Settings |
+| --- | --- | --- |
+| Database | [Neon](https://neon.tech) | Create a project, copy the connection string |
+| API | [Render](https://render.com) Web Service | Root directory `backend`, build `pip install -r requirements.txt`, start `uvicorn main:app --host 0.0.0.0 --port $PORT`, health check `/health`. Env: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`, `STAFF_EMAILS`, `ALLOWED_EMAIL_DOMAINS` |
+| Frontend | [Vercel](https://vercel.com) | Root directory `frontend`, env `VITE_API_URL` = the Render address |
+
+`DATABASE_URL` can be pasted as given (`postgres://` or `postgresql://`); the app converts it.
+
 ## What's next
 
-- Deploy online (for example Render for the API, Neon for PostgreSQL, Vercel for the frontend)
+- Email verification on sign up
 - Email or Discord notifications when someone claims your item
 - Database migrations with Alembic
-- Photo storage in the cloud instead of the server's disk
+- Rate limiting on login
 
 See [PLAN.md](PLAN.md) for the original plan, user stories and data model.
 
