@@ -76,6 +76,8 @@ Claim
 
 ## 8. Roadmap
 
+Status (December 2026): steps 1 to 8 and 10 are done. Deployment is next.
+
 1. Planning and data model
 2. Development environment and repository setup
 3. Database and first API endpoints

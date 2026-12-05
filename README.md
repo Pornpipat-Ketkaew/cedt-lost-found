@@ -1,1 +1,164 @@
-# cedt-lost-found
+# CEDT Lost & Found
+
+[![CI](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/actions/workflows/ci.yml/badge.svg)](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/actions/workflows/ci.yml)
+
+A full-stack web app that helps students and TAs at **CEDT, Chulalongkorn University** return lost items to their owners.
+
+Today, TAs post found items in Discord, where the messages get buried, can't be searched, and students have no way to report something they lost. This app gives everyone one searchable place, and a **safe way to prove an item is really yours** before it is handed over.
+
+![Home page](docs/screenshots/home.jpg)
+
+## Features
+
+- **Lost and found posts.** Post an item you found, or one you lost, with an optional photo.
+- **Search and filters.** Search by words (title, description, place), filter by lost/found and category. Filters live in the URL, so a search can be shared as a link.
+- **Secret detail.** A finder can record one detail that only the real owner would know. It is never shown to anyone else, and the claimer must describe it.
+- **Claims.** Say "this is mine" (or "I found it" on a lost post) with a message and a private proof photo. The poster approves or declines.
+- **Privacy by default.** Contact details are only shared between the two people once a claim is approved. Proof photos are only visible to those two people.
+- **Accounts.** Sign up with a university email, passwords stored as bcrypt hashes, login with signed JWT tokens.
+- **Staff role.** TAs and office staff can close or remove any post.
+- **Safe photo uploads.** Every upload is checked, resized, and re-saved, which also strips hidden GPS data.
+- **Works on phones.**
+
+| Owner reviewing a claim | Posting an item | Phone |
+| --- | --- | --- |
+| ![Claim review](docs/screenshots/post-owner.jpg) | ![New post](docs/screenshots/new-post.jpg) | ![Phone](docs/screenshots/mobile.jpg) |
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Frontend | React 19, React Router, Vite, plain CSS |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy 2 |
+| Database | PostgreSQL |
+| Auth | bcrypt password hashing, JWT bearer tokens |
+| Images | Pillow |
+| Tests and CI | pytest (30 tests, run on real PostgreSQL), GitHub Actions |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    Browser["React app<br/>(browser)"] -- "JSON over HTTP<br/>+ login token" --> API["FastAPI<br/>backend"]
+    API -- "SQL via SQLAlchemy" --> DB[("PostgreSQL")]
+    API -- "save / read" --> Files["uploads/<br/>photos"]
+```
+
+The database has three tables:
+
+```mermaid
+erDiagram
+    USER ||--o{ POST : writes
+    USER ||--o{ CLAIM : sends
+    POST ||--o{ CLAIM : receives
+    USER { int id string name string email string password_hash string role }
+    POST { int id int user_id string type string title string secret_detail string status }
+    CLAIM { int id int post_id int claimer_id string message string status }
+```
+
+## Run it on your computer
+
+You need **Python 3.12+**, **Node.js 20+** and **PostgreSQL**. Commands below are for Windows PowerShell.
+
+**1. Database.** In SQL Shell (psql): `CREATE DATABASE lostfound;`
+
+**2. Backend** (first terminal)
+
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+copy .env.example .env      # then put your PostgreSQL password in .env
+python seed.py              # optional: demo data, password for all accounts is password123
+uvicorn main:app --reload
+```
+
+The API runs at http://127.0.0.1:8000, with interactive docs at http://127.0.0.1:8000/docs.
+
+**3. Frontend** (second terminal)
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Demo login: `moo@student.chula.ac.th` / `password123`.
+
+**4. Tests**
+
+```powershell
+cd backend
+pytest
+```
+
+Tests use a temporary SQLite file by default. To run them on PostgreSQL like CI does, set `TEST_DATABASE_URL` to an empty test database first.
+
+## API overview
+
+| Method | Path | Who | What it does |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | anyone | Create an account, returns a token |
+| POST | `/auth/login` | anyone | Log in, returns a token |
+| GET / PATCH | `/auth/me` | logged in | Your profile |
+| GET | `/posts` | anyone | Browse and search (`q`, `type`, `category`, `status`, `limit`, `offset`) |
+| POST | `/posts` | logged in | Create a post |
+| GET | `/posts/{id}` | anyone | One post (secret detail only for its poster) |
+| PATCH | `/posts/{id}` | poster | Edit |
+| POST | `/posts/{id}/photo` | poster | Upload or replace the photo |
+| PATCH | `/posts/{id}/returned` | poster, staff | Mark as returned |
+| DELETE | `/posts/{id}` | poster, staff | Delete |
+| POST | `/posts/{id}/claims` | logged in | Send a claim |
+| GET | `/posts/{id}/claims` | poster, staff | See claims with contact details |
+| POST | `/claims/{id}/approve` | poster | Approve: closes the post and declines other claims |
+| POST | `/claims/{id}/reject` | poster | Decline |
+| POST / GET | `/claims/{id}/photo` | claimer / both people | Private proof photo |
+| DELETE | `/claims/{id}` | claimer | Withdraw a pending claim |
+| GET | `/me/posts`, `/me/claims` | logged in | Your posts and claims |
+
+## Project structure
+
+```
+backend/
+  main.py        app setup: routers, CORS, photo folder
+  config.py      settings from environment variables
+  database.py    database connection
+  models.py      tables: User, Post, Claim
+  schemas.py     what the API accepts and returns
+  security.py    passwords, tokens, "who is calling?"
+  storage.py     safe photo uploads
+  routers/       auth.py, posts.py, claims.py
+  seed.py        demo data
+  tests/         pytest tests
+frontend/src/
+  api.js         every call to the backend
+  auth.jsx       who is logged in
+  pages/         Home, PostPage, PostForm, Dashboard, login and sign up
+  components/    cards, badges, photo picker, ...
+```
+
+## Settings
+
+Set these in `backend/.env` (see `.env.example`):
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | local `lostfound` database | PostgreSQL connection |
+| `SECRET_KEY` | dev value | Signs login tokens. **Set a long random value in production.** |
+| `STAFF_EMAILS` | none | Emails that get the staff role |
+| `ALLOWED_EMAIL_DOMAINS` | any | e.g. `student.chula.ac.th,chula.ac.th` |
+| `CORS_ORIGINS` | `http://localhost:5173` | Where the frontend runs |
+
+## What's next
+
+- Deploy online (for example Render for the API, Neon for PostgreSQL, Vercel for the frontend)
+- Email or Discord notifications when someone claims your item
+- Database migrations with Alembic
+- Photo storage in the cloud instead of the server's disk
+
+See [PLAN.md](PLAN.md) for the original plan, user stories and data model.
+
+## License
+
+MIT
