@@ -201,13 +201,18 @@ select { width: auto; min-width: 170px; }
 .claim-row:hover { border-color: #f0c2d4; }
 
 /* ===== Feedback ===== */
-.spinner { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); padding: 48px 0; }
+.spinner { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); padding: 48px 0; text-align: center; }
+.spinner-row { display: flex; align-items: center; gap: 10px; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .error-box { background: #fff1f1; color: #b42323; border: 1px solid #f6caca; border-radius: 10px; padding: 10px 14px; font-size: 0.95rem; }
 .empty { text-align: center; color: var(--muted); padding: 56px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .empty h3 { color: var(--text); font-size: 1.15rem; margin: 8px 0 0; }
 
+.danger-zone { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+.prose h1 { display: flex; align-items: center; gap: 10px; }
+.prose h2 { margin-top: 24px; }
+.prose li { margin-bottom: 6px; }
 .footer { border-top: 1px solid var(--line); padding: 22px 0; color: var(--muted); font-size: 0.9rem; text-align: center; background: white; }
 
 /* ===== Phones ===== */

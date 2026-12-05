@@ -1,6 +1,6 @@
 import { Inbox } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { ClaimStatusBadge, TypeBadge } from '../components/Badges.jsx'
@@ -9,7 +9,8 @@ import PostCard from '../components/PostCard.jsx'
 import { timeAgo } from '../utils.js'
 
 export default function Dashboard() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [tab, setTab] = useState('posts')
   const [posts, setPosts] = useState(null)
   const [claims, setClaims] = useState(null)
@@ -27,6 +28,17 @@ export default function Dashboard() {
 
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (!posts) return <Spinner />
+
+  const deleteAccount = async () => {
+    if (!window.confirm('Delete your account? Your posts, claims and photos will be removed for good.')) return
+    try {
+      await api('/auth/me', { method: 'DELETE' })
+      logout()
+      navigate('/')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   const waiting = posts.filter((p) => p.status === 'open' && p.claim_count > 0).length
 
@@ -94,6 +106,12 @@ export default function Dashboard() {
             ))}
           </ul>
         ))}
+
+      <section className="danger-zone">
+        <h3>Delete account</h3>
+        <p className="muted">Removes your account, posts, claims and photos. This cannot be undone.</p>
+        <button className="btn btn-danger btn-sm" onClick={deleteAccount}>Delete my account</button>
+      </section>
     </>
   )
 }

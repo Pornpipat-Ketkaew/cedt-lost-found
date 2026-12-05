@@ -68,3 +68,29 @@ def test_email_domain_rule(client, monkeypatch):
     inside = client.post("/auth/register", json={"name": "a", "email": "a@student.chula.ac.th", "password": "password123"})
     assert outside.status_code == 400
     assert inside.status_code == 201
+
+
+def test_database_url_from_hosting_is_converted(monkeypatch):
+    import importlib
+
+    import config
+
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@host.neon.tech/db?sslmode=require")
+    importlib.reload(config)
+    assert config.DATABASE_URL == "postgresql+psycopg://u:p@host.neon.tech/db?sslmode=require"
+    monkeypatch.undo()
+    importlib.reload(config)
+
+
+def test_delete_account_removes_everything(client, register, make_post):
+    moo, other = register("moo"), register("other")
+    post = make_post(moo)
+    others_post = make_post(other)
+    client.post(f"/posts/{others_post['id']}/claims", json={"message": "This one is mine, really."}, headers=moo)
+    client.post(f"/posts/{post['id']}/claims", json={"message": "Nope, that one is mine."}, headers=other)
+
+    assert client.delete("/auth/me", headers=moo).status_code == 204
+    assert client.get("/auth/me", headers=moo).status_code == 401
+    assert client.get(f"/posts/{post['id']}").status_code == 404
+    assert client.get(f"/posts/{others_post['id']}/claims", headers=other).json() == []
+    assert client.get("/me/claims", headers=other).json() == []

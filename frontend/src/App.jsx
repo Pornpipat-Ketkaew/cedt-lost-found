@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -7,6 +7,7 @@ import { Login, Register } from './pages/AuthPages.jsx'
 import NotFound from './pages/NotFound.jsx'
 import PostForm from './pages/PostForm.jsx'
 import PostPage from './pages/PostPage.jsx'
+import Privacy from './pages/Privacy.jsx'
 
 export default function App() {
   return (
@@ -21,12 +22,13 @@ export default function App() {
           <Route path="/me" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="footer">
         <div className="container">
-          Made for CEDT, Chulalongkorn University · Help each other get things back 💗
+          Made for CEDT, Chulalongkorn University · Help each other get things back 💗 · <Link to="/privacy">Privacy</Link>
         </div>
       </footer>
     </>

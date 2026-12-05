@@ -1,13 +1,14 @@
 """Sign up, log in, and your own profile."""
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 import config
 from database import get_db
-from models import User
+from models import Claim, Post, User
 from schemas import Token, UserCreate, UserMe, UserUpdate
+from storage import delete_image
 from security import authenticate, create_access_token, get_current_user, hash_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -78,3 +79,18 @@ def update_me(data: UserUpdate, user: User = Depends(get_current_user), db: Sess
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Delete your account and everything you posted (PDPA: right to erasure)."""
+    for post in db.scalars(select(Post).where(Post.user_id == user.id)).all():
+        for key in [post.photo, *(claim.proof_photo for claim in post.claims)]:
+            delete_image(db, key)
+        db.delete(post)  # also deletes the claims on it
+    for claim in db.scalars(select(Claim).where(Claim.claimer_id == user.id)).all():
+        delete_image(db, claim.proof_photo)
+        db.delete(claim)
+    db.delete(user)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

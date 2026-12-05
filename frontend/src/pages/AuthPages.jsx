@@ -115,6 +115,9 @@ export function Register() {
           <small className="hint">At least 8 characters.</small>
         </label>
         <ErrorBox>{error}</ErrorBox>
+        <small className="hint">
+          By creating an account you agree to the <Link to="/privacy" target="_blank">privacy notice</Link>.
+        </small>
         <button className="btn btn-primary btn-block" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </button>
