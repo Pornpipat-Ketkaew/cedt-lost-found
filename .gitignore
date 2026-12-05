@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Lost & Found project
+backend/uploads/
+node_modules/
+frontend/dist/
