@@ -34,7 +34,7 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 | Database | PostgreSQL |
 | Auth | bcrypt password hashing, JWT bearer tokens |
 | Images | Pillow |
-| Tests and CI | pytest (33 tests, run on real PostgreSQL), GitHub Actions |
+| Tests and CI | pytest (34 tests, run on real PostgreSQL), GitHub Actions |
 | Hosting (free tiers) | Render (API), Neon (PostgreSQL), Vercel (frontend) |
 
 ## How it fits together

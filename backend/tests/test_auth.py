@@ -94,3 +94,12 @@ def test_delete_account_removes_everything(client, register, make_post):
     assert client.get(f"/posts/{post['id']}").status_code == 404
     assert client.get(f"/posts/{others_post['id']}/claims", headers=other).json() == []
     assert client.get("/me/claims", headers=other).json() == []
+
+
+def test_staff_list_applies_at_next_login(client, register, monkeypatch):
+    import config
+
+    register("newta")
+    monkeypatch.setattr(config, "STAFF_EMAILS", {"newta@student.chula.ac.th"})
+    login = client.post("/auth/login", data={"username": "newta@student.chula.ac.th", "password": "password123"})
+    assert login.json()["user"]["role"] == "staff"

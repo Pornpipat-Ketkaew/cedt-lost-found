@@ -62,6 +62,13 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Keep the role in step with STAFF_EMAILS, so adding (or removing) a TA
+    # in the settings takes effect at their next login.
+    role = "staff" if user.email in config.STAFF_EMAILS else "student"
+    if user.role != role:
+        user.role = role
+        db.commit()
+        db.refresh(user)
     return _token_for(user)
 
 
