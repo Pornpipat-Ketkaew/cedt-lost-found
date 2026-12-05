@@ -3,23 +3,28 @@
 Every upload is opened with Pillow and saved again as a fresh JPEG. This:
 - refuses files that are not really images (even if renamed to .jpg),
 - removes hidden EXIF data such as the GPS location where the photo was taken,
-- shrinks huge phone photos so pages load fast.
+- shrinks huge phone photos so pages load fast and the database stays small.
+
+The JPEG bytes are stored in the "photos" table (see models.Photo).
 """
 import uuid
 from io import BytesIO
 
 from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
 import config
+from models import Photo
 
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
-MAX_SIDE = 1600  # pixels
+MAX_SIDE = 1280  # pixels
 Image.MAX_IMAGE_PIXELS = 40_000_000  # refuse "decompression bomb" images
 
 
-def save_image(upload: UploadFile, folder: str) -> str:
-    """Check, clean and store an uploaded image. Returns e.g. 'posts/3f2a....jpg'."""
+def save_image(db: Session, upload: UploadFile, folder: str) -> str:
+    """Check and clean an uploaded image, add it to the session. Returns its key."""
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
     data = upload.file.read(max_bytes + 1)
     if len(data) > max_bytes:
@@ -37,13 +42,19 @@ def save_image(upload: UploadFile, folder: str) -> str:
     image.thumbnail((MAX_SIDE, MAX_SIDE))
     image = image.convert("RGB")
 
-    relative_path = f"{folder}/{uuid.uuid4().hex}.jpg"
-    target = config.UPLOAD_DIR / relative_path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    image.save(target, "JPEG", quality=85, optimize=True)
-    return relative_path
+    output = BytesIO()
+    image.save(output, "JPEG", quality=82, optimize=True)
+    key = f"{folder}/{uuid.uuid4().hex}.jpg"
+    db.add(Photo(key=key, data=output.getvalue()))
+    return key  # saved when the caller commits
 
 
-def delete_image(relative_path: str | None) -> None:
-    if relative_path:
-        (config.UPLOAD_DIR / relative_path).unlink(missing_ok=True)
+def delete_image(db: Session, key: str | None) -> None:
+    """Remove a photo. Takes effect when the caller commits."""
+    if key:
+        db.execute(delete(Photo).where(Photo.key == key))
+
+
+def read_image(db: Session, key: str) -> bytes | None:
+    photo = db.get(Photo, key)
+    return photo.data if photo else None

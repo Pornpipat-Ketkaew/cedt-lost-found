@@ -99,7 +99,7 @@ def test_photo_upload_is_cleaned_and_served(client, register, make_post):
     )
     assert response.status_code == 200
     url = response.json()["photo_url"]
-    assert url.startswith("/uploads/posts/") and url.endswith(".jpg")
+    assert url.startswith("/photos/posts/") and url.endswith(".jpg")
 
     served = client.get(url)
     assert served.status_code == 200
@@ -108,7 +108,7 @@ def test_photo_upload_is_cleaned_and_served(client, register, make_post):
     from PIL import Image
 
     image = Image.open(BytesIO(served.content))
-    assert image.format == "JPEG" and max(image.size) == 1600  # shrunk
+    assert image.format == "JPEG" and max(image.size) == 1280  # shrunk
 
 
 def test_fake_images_are_refused(client, register, make_post):
@@ -124,3 +124,7 @@ def test_missing_post_is_404(client, register):
     headers = register("moo")
     assert client.get("/posts/999").status_code == 404
     assert client.patch("/posts/999/returned", headers=headers).status_code == 404
+
+
+def test_unknown_photo_is_404(client):
+    assert client.get("/photos/posts/nope.jpg").status_code == 404

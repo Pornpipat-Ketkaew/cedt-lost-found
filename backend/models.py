@@ -1,7 +1,7 @@
 """Database tables. Each class is one table, each attribute is one column."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -38,7 +38,7 @@ class Post(Base):
     place: Mapped[str] = mapped_column(String(100))
     pickup_point: Mapped[str | None] = mapped_column(String(100))
     secret_detail: Mapped[str | None] = mapped_column(Text)  # FOUND posts only, never public
-    photo: Mapped[str | None] = mapped_column(String(80))  # file name inside UPLOAD_DIR
+    photo: Mapped[str | None] = mapped_column(String(80))  # key of a row in "photos"
     status: Mapped[str] = mapped_column(String(10), default="open")  # open | returned
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -53,7 +53,7 @@ class Post(Base):
 
     @property
     def photo_url(self) -> str | None:
-        return f"/uploads/{self.photo}" if self.photo else None
+        return f"/photos/{self.photo}" if self.photo else None
 
 
 class Claim(Base):
@@ -79,3 +79,17 @@ class Claim(Base):
     @property
     def has_proof_photo(self) -> bool:
         return self.proof_photo is not None
+
+
+class Photo(Base):
+    """Image bytes, stored in the database.
+
+    Free hosting (like Render) wipes its disk on every restart, so photos saved
+    as files would disappear. Keeping them in PostgreSQL means one place to back up.
+    """
+
+    __tablename__ = "photos"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)  # e.g. "posts/3f2a...jpg"
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

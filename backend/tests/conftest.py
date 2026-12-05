@@ -14,7 +14,6 @@ import pytest
 
 _tmp = Path(tempfile.mkdtemp(prefix="lostfound-tests-"))
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL", f"sqlite:///{_tmp / 'test.db'}")
-os.environ["UPLOAD_DIR"] = str(_tmp / "uploads")
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["STAFF_EMAILS"] = "ta@chula.ac.th"
 os.environ["ALLOWED_EMAIL_DOMAINS"] = ""

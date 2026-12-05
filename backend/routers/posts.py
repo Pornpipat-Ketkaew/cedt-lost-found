@@ -135,10 +135,9 @@ def upload_post_photo(
 ):
     post = get_post_or_404(db, post_id)
     require_owner(post, user)
-    old_photo = post.photo
-    post.photo = save_image(photo, "posts")
+    delete_image(db, post.photo)
+    post.photo = save_image(db, photo, "posts")
     db.commit()
-    delete_image(old_photo)
     db.refresh(post)
     return to_detail(db, post, user)
 
@@ -160,10 +159,9 @@ def mark_returned(post_id: int, user: User = Depends(get_current_user), db: Sess
 def delete_post(post_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     post = get_post_or_404(db, post_id)
     require_owner(post, user, allow_staff=True)
-    files = [post.photo, *(claim.proof_photo for claim in post.claims)]
+    for key in [post.photo, *(claim.proof_photo for claim in post.claims)]:
+        delete_image(db, key)
     db.delete(post)
     db.commit()
-    for path in files:
-        delete_image(path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

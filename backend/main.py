@@ -5,23 +5,21 @@ Then open:    http://127.0.0.1:8000/docs
 """
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import config
 from database import Base, engine, get_db
 from routers import auth, claims, posts
+from storage import read_image
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Runs once when the server starts: create missing tables and folders.
+    # Runs once when the server starts: create any missing tables.
     Base.metadata.create_all(engine)
-    (config.UPLOAD_DIR / "posts").mkdir(parents=True, exist_ok=True)
-    (config.UPLOAD_DIR / "proofs").mkdir(parents=True, exist_ok=True)
     yield
 
 
@@ -46,10 +44,17 @@ app.include_router(posts.router)
 app.include_router(claims.router)
 app.include_router(claims.me_router)
 
-# Post photos are public. Proof photos are NOT mounted here: they go through
-# GET /claims/{id}/photo, which checks who is asking.
-(config.UPLOAD_DIR / "posts").mkdir(parents=True, exist_ok=True)
-app.mount("/uploads/posts", StaticFiles(directory=config.UPLOAD_DIR / "posts"), name="post-photos")
+
+
+@app.get("/photos/posts/{name}", tags=["photos"], response_class=Response)
+def post_photo(name: str, db: Session = Depends(get_db)):
+    """Post photos are public. Proof photos are NOT served here: they go through
+    GET /claims/{id}/photo, which checks who is asking."""
+    data = read_image(db, f"posts/{name}")
+    if data is None:
+        raise HTTPException(404, "Photo not found")
+    # The name is random and never reused, so browsers may cache it forever.
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @app.get("/", tags=["status"])

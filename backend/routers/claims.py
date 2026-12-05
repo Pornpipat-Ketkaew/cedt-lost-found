@@ -7,18 +7,16 @@ and lets the two people see each other's contact details.
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-import config
 from database import get_db
 from models import Claim, Post, User
 from routers.posts import get_post_or_404, require_owner, to_detail
 from schemas import ClaimCreate, ClaimForPoster, ClaimOut, Contact, MyClaim, PostDetail
 from security import get_current_user
-from storage import delete_image, save_image
+from storage import delete_image, read_image, save_image
 
 router = APIRouter(tags=["claims"])
 
@@ -81,15 +79,14 @@ def upload_proof_photo(
         raise HTTPException(403, "This is not your claim")
     if claim.status != "pending":
         raise HTTPException(409, "This claim has already been decided")
-    old_photo = claim.proof_photo
-    claim.proof_photo = save_image(photo, "proofs")
+    delete_image(db, claim.proof_photo)
+    claim.proof_photo = save_image(db, photo, "proofs")
     db.commit()
-    delete_image(old_photo)
     db.refresh(claim)
     return claim
 
 
-@router.get("/claims/{claim_id}/photo", response_class=FileResponse)
+@router.get("/claims/{claim_id}/photo", response_class=Response)
 def read_proof_photo(claim_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Proof photos are private: only the claimer, the poster and staff can open them."""
     claim = get_claim_or_404(db, claim_id)
@@ -98,7 +95,10 @@ def read_proof_photo(claim_id: int, user: User = Depends(get_current_user), db: 
         raise HTTPException(403, "You can't view this photo")
     if not claim.proof_photo:
         raise HTTPException(404, "This claim has no photo")
-    return FileResponse(config.UPLOAD_DIR / claim.proof_photo, media_type="image/jpeg")
+    data = read_image(db, claim.proof_photo)
+    if data is None:
+        raise HTTPException(404, "This claim has no photo")
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.delete("/claims/{claim_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -108,10 +108,9 @@ def withdraw_claim(claim_id: int, user: User = Depends(get_current_user), db: Se
         raise HTTPException(403, "This is not your claim")
     if claim.status != "pending":
         raise HTTPException(409, "Only pending claims can be withdrawn")
-    photo = claim.proof_photo
+    delete_image(db, claim.proof_photo)
     db.delete(claim)
     db.commit()
-    delete_image(photo)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
