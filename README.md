@@ -8,6 +8,8 @@ A full-stack web app that helps students and TAs at **CEDT, Chulalongkorn Univer
 
 Today, TAs post found items in Discord, where the messages get buried, can't be searched, and students have no way to report something they lost. This app gives everyone one searchable place, and a **safe way to prove an item is really yours** before it is handed over.
 
+**Live site → https://cedt-lost-found.vercel.app** (hosted on free tiers: the server sleeps when idle, so the first load can take up to a minute)
+
 ![Home page](docs/screenshots/home.jpg)
 
 ## Features
