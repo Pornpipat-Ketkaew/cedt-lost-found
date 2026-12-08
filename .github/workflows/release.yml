@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:   # also lets you publish notes for a tag that already exists
+    inputs:
+      tag:
+        description: Existing tag, e.g. v1.0.0
+        required: true
+
+permissions:
+  contents: write   # needed to create a GitHub Release
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write release notes from CHANGELOG.md
+        run: |
+          VERSION="${TAG#v}"
+          # Copy the "## [VERSION]" section of the changelog, up to the next section or link list
+          awk -v v="$VERSION" '/^## \[/ { p = index($0, "[" v "]") > 0; next } /^\[[^]]+\]: / { p = 0 } p' CHANGELOG.md > notes.md
+          test -s notes.md   # stop with an error if the changelog has no entry for this version
+                    cat notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: CEDT Lost & Found ${{ env.TAG }}
+          body_path: notes.md
+          generate_release_notes: true

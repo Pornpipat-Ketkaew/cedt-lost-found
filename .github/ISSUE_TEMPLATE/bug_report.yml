@@ -1,0 +1,39 @@
+name: Bug report
+description: Something doesn't work or is confusing to use.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't include other people's names, emails or photos.
+        Security problems (for example, seeing data you shouldn't) go to **Security → Report a vulnerability** instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as a student
+        2. Open a found item and press "This is mine"
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role in the app
+      options:
+        - Student
+        - Staff / TA
+        - Not logged in
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Android, Chrome 131 / Windows 11, Edge

@@ -1,6 +1,8 @@
 # CEDT Lost & Found
 
 [![CI](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/actions/workflows/ci.yml/badge.svg)](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Pornpipat-Ketkaew/cedt-lost-found)](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A full-stack web app that helps students and TAs at **CEDT, Chulalongkorn University** return lost items to their owners.
 
@@ -60,7 +62,7 @@ erDiagram
 
 ## Run it on your computer
 
-You need **Python 3.12+**, **Node.js 20+** and **PostgreSQL**. Commands below are for Windows PowerShell.
+You need **Python 3.12+**, **Node.js 20+** and **PostgreSQL**. The backend commands are shown for Windows PowerShell and for macOS / Linux; the other commands are the same everywhere.
 
 **1. Database.** In SQL Shell (psql): `CREATE DATABASE lostfound;`
 
@@ -75,6 +77,21 @@ copy .env.example .env      # then put your PostgreSQL password in .env
 python seed.py              # optional: demo data, password for all accounts is password123
 uvicorn main:app --reload
 ```
+
+<details>
+<summary>macOS / Linux</summary>
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+cp .env.example .env        # then put your PostgreSQL password in .env
+python seed.py
+uvicorn main:app --reload
+```
+
+</details>
 
 The API runs at http://127.0.0.1:8000, with interactive docs at http://127.0.0.1:8000/docs.
 
@@ -163,15 +180,19 @@ Set these in `backend/.env` (see `.env.example`):
 
 `DATABASE_URL` can be pasted as given (`postgres://` or `postgresql://`); the app converts it.
 
-## What's next
+## Roadmap
 
-- Email verification on sign up
-- Email or Discord notifications when someone claims your item
-- Database migrations with Alembic
-- Rate limiting on login
+- [ ] Email verification on sign up
+- [ ] Email or Discord notifications when someone claims your item
+- [ ] Database migrations with Alembic
+- [ ] Rate limiting on login
 
-See [PLAN.md](PLAN.md) for the original plan, user stories and data model.
+See [docs/PLAN.md](docs/PLAN.md) for the original plan, user stories and data model, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+## Contributing
+
+Ideas from students and TAs are very welcome in the [issues](https://github.com/Pornpipat-Ketkaew/cedt-lost-found/issues). Before opening a pull request, please read [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Pornpipat Ketkaew
