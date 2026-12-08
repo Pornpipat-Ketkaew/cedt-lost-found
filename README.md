@@ -10,7 +10,7 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 
 ## Features
 
-- **Lost and found posts.** Post an item you found, or one you lost, with an optional photo.
+- **Lost and found posts.** Report an item you found, or one you lost, with an optional photo. Reporting is a short step-by-step form with a "check your report" page before posting.
 - **Search and filters.** Search by words (title, description, place), filter by lost/found and category. Filters live in the URL, so a search can be shared as a link.
 - **Secret detail.** A finder can record one detail that only the real owner would know. It is never shown to anyone else, and the claimer must describe it.
 - **Claims.** Say "this is mine" (or "I found it" on a lost post) with a message and a private proof photo. The poster approves or declines.
@@ -19,9 +19,10 @@ Today, TAs post found items in Discord, where the messages get buried, can't be 
 - **Staff role.** TAs and office staff can close or remove any post.
 - **Safe photo uploads.** Every upload is checked, resized, and re-saved, which also strips hidden GPS data.
 - **Works on phones.**
+- **Plain, readable design.** A neutral interface where Chula pink only marks the main action, item status as small text labels, and grey placeholders while the list loads.
 - **Privacy notice and "delete my account"** (PDPA).
 
-| Owner reviewing a claim | Posting an item | Phone |
+| Owner reviewing a claim | Checking a report before posting | Phone |
 | --- | --- | --- |
 | ![Claim review](docs/screenshots/post-owner.jpg) | ![New post](docs/screenshots/new-post.jpg) | ![Phone](docs/screenshots/mobile.jpg) |
 
