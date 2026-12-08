@@ -1,4 +1,3 @@
-import { Inbox } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
@@ -49,7 +48,7 @@ export default function Dashboard() {
           <h1>Hi, {user.name} 👋</h1>
           <p className="muted">{user.email}{user.role === 'staff' && ' · Staff'}</p>
         </div>
-        <Link to="/new" className="btn btn-primary">New post</Link>
+        <Link to="/new" className="btn btn-primary">Report an item</Link>
       </div>
 
       <div className="tabs" role="tablist">
@@ -63,8 +62,8 @@ export default function Dashboard() {
 
       {tab === 'posts' &&
         (posts.length === 0 ? (
-          <EmptyState icon={Inbox} title="You haven't posted anything yet">
-            <Link to="/new" className="btn btn-primary">Post a lost or found item</Link>
+          <EmptyState title="You haven't posted anything yet">
+            <Link to="/new" className="btn btn-ghost">Report a lost or found item</Link>
           </EmptyState>
         ) : (
           <>
@@ -84,7 +83,7 @@ export default function Dashboard() {
 
       {tab === 'claims' &&
         (claims.length === 0 ? (
-          <EmptyState icon={Inbox} title="No claims yet">
+          <EmptyState title="No claims yet">
             <p>When you claim an item, you can follow it here.</p>
           </EmptyState>
         ) : (

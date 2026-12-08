@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck, Clock, Lock, Mail, MapPin, MessageCircle, Package, Pencil, ShieldCheck, Trash2, User } from 'lucide-react'
+import { ArrowLeft, CircleCheck, Lock, Mail, MessageCircle, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
@@ -30,7 +30,7 @@ export default function PostPage() {
 
   if (error === 'not-found') {
     return (
-      <EmptyState icon={Package} title="This post doesn't exist">
+      <EmptyState title="This post doesn't exist">
         <p>It may have been deleted.</p>
         <Link to="/" className="btn btn-primary">Back to all items</Link>
       </EmptyState>
@@ -48,7 +48,7 @@ export default function PostPage() {
       </Link>
 
       <div className="post-layout">
-        <div className="post-media card">
+        <div className="post-media">
           <PostPhoto post={post} large />
         </div>
 
@@ -56,22 +56,30 @@ export default function PostPage() {
           <div className="badges">
             <TypeBadge type={post.type} />
             {post.status === 'returned' && <ReturnedBadge />}
-            <span className="badge badge-muted">{category.label}</span>
+            <span className="badge-muted">{category.label}</span>
           </div>
           <h1>{post.title}</h1>
 
-          <ul className="facts">
-            <li><MapPin size={18} /> <span><small>{isFound ? 'Found at' : 'Last seen at'}</small>{post.place}</span></li>
-            {post.pickup_point && <li><Package size={18} /> <span><small>Pick up at</small>{post.pickup_point}</span></li>}
-            <li><User size={18} /> <span><small>Posted by</small>{post.author.name}{post.author.role === 'staff' && <span className="staff-tag"><ShieldCheck size={13} /> Staff</span>}</span></li>
-            <li><Clock size={18} /> <span><small>Posted</small><time title={fullDate(post.created_at)}>{timeAgo(post.created_at)}</time></span></li>
-          </ul>
+          <dl className="facts">
+            <dt>{isFound ? 'Found at' : 'Last seen at'}</dt>
+            <dd>{post.place}</dd>
+            {post.pickup_point && (
+              <>
+                <dt>Pick up at</dt>
+                <dd>{post.pickup_point}</dd>
+              </>
+            )}
+            <dt>Posted by</dt>
+            <dd>{post.author.name}{post.author.role === 'staff' && <span className="staff-tag"><ShieldCheck size={12} /> Staff</span>}</dd>
+            <dt>Posted</dt>
+            <dd><time title={fullDate(post.created_at)}>{timeAgo(post.created_at)}</time></dd>
+          </dl>
 
           <p className="description">{post.detail}</p>
 
           {post.status === 'returned' && (
             <div className="notice notice-success">
-              <CircleCheck size={20} /> Case closed: this item has found its owner{post.returned_at && ` (${timeAgo(post.returned_at)})`}. 🎉
+              <CircleCheck size={20} /> Returned to its owner{post.returned_at && ` ${timeAgo(post.returned_at)}`}.
             </div>
           )}
 
@@ -142,7 +150,7 @@ function OwnerPanel({ post, onChange }) {
         <div className="notice notice-secret">
           <Lock size={18} />
           <div>
-            <strong>Secret detail (only you can see this)</strong>
+            <strong>Secret detail · only you can see this</strong>
             <p>{post.secret_detail}</p>
             <small>Approve a claim only if the person describes this correctly.</small>
           </div>
@@ -170,7 +178,7 @@ function OwnerPanel({ post, onChange }) {
               <small className="muted">{timeAgo(claim.created_at)}</small>
               {claim.status === 'pending' && open && (
                 <div className="actions">
-                  <button className="btn btn-found btn-sm" onClick={() => decide(claim, 'approve')}>Approve</button>
+                  <button className="btn btn-primary btn-sm" onClick={() => decide(claim, 'approve')}>Approve</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => decide(claim, 'reject')}>Decline</button>
                 </div>
               )}
@@ -247,7 +255,7 @@ function ClaimPanel({ post }) {
           <div className="notice notice-success">
             <CircleCheck size={20} />
             <div>
-              <strong>Approved! Contact {myClaim.poster_contact.name} to {isFound ? 'pick it up' : 'return it'}.</strong>
+              <strong>Approved. Contact {myClaim.poster_contact.name} to {isFound ? 'pick it up' : 'return it'}.</strong>
               <Contact contact={myClaim.poster_contact} />
               {isFound && <small>Bring your student ID when you pick it up.</small>}
             </div>

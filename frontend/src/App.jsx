@@ -28,7 +28,11 @@ export default function App() {
       </main>
       <footer className="footer">
         <div className="container">
-          Made for CEDT, Chulalongkorn University · Help each other get things back 💗 · <Link to="/privacy">Privacy</Link>
+          <span>CEDT Lost &amp; Found · Faculty of Engineering, Chulalongkorn University</span>
+          <nav>
+            <Link to="/privacy">Privacy</Link>
+            <a href="https://github.com/Pornpipat-Ketkaew/cedt-lost-found">Source code</a>
+          </nav>
         </div>
       </footer>
     </>

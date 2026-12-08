@@ -1,10 +1,9 @@
-import { ShieldCheck } from 'lucide-react'
 
 // A plain-language privacy notice (PDPA). Edit the contact line before launch.
 export default function Privacy() {
   return (
     <article className="narrow prose">
-      <h1><ShieldCheck size={28} /> Privacy notice</h1>
+      <h1>Privacy notice</h1>
       <p className="muted">CEDT Lost &amp; Found is a student project to help people at CEDT, Chulalongkorn University, get lost items back.</p>
 
       <h2>What we collect</h2>

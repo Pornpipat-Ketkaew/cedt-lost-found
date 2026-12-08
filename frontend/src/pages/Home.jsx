@@ -1,8 +1,8 @@
-import { HandHeart, Inbox, Megaphone, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
-import { EmptyState, ErrorBox, Spinner } from '../components/Feedback.jsx'
+import { EmptyState, ErrorBox, SkeletonGrid } from '../components/Feedback.jsx'
 import PostCard from '../components/PostCard.jsx'
 import { CATEGORIES } from '../constants.js'
 
@@ -76,22 +76,16 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
-        <h1>
-          Lost something around CEDT?
-          <br />
-          <span className="accent">Let's get it back.</span>
-        </h1>
-        <p>Search items people found in classrooms and labs, or post what you lost so others can spot it.</p>
-        <div className="hero-actions">
-          <Link to="/new?type=LOST" className="btn btn-lost">
-            <Megaphone size={18} /> I lost something
-          </Link>
-          <Link to="/new?type=FOUND" className="btn btn-found">
-            <HandHeart size={18} /> I found something
-          </Link>
+      <div className="page-head">
+        <div>
+          <h1>Lost and found at CEDT</h1>
+          <p>Items found in classrooms and labs, and things people are looking for.</p>
         </div>
-      </section>
+        <div className="page-head-actions">
+          <Link to="/new?type=LOST" className="btn btn-ghost">I lost something</Link>
+          <Link to="/new?type=FOUND" className="btn btn-primary">I found something</Link>
+        </div>
+      </div>
 
       <section className="filters">
         <label className="search-box">
@@ -105,51 +99,56 @@ export default function Home() {
           />
         </label>
 
-        <div className="filter-row">
-          <div className="segmented" role="group" aria-label="Post type">
-            {TYPES.map((option) => (
-              <button
-                key={option.value}
-                className={type === option.value ? 'active' : ''}
-                onClick={() => setFilter('type', option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          <select value={category} onChange={(event) => setFilter('category', event.target.value)} aria-label="Category">
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={status === 'all'}
-              onChange={(event) => setFilter('status', event.target.checked ? 'all' : '')}
-            />
-            Show returned items
-          </label>
+        <div className="segmented" role="group" aria-label="Post type">
+          {TYPES.map((option) => (
+            <button
+              key={option.value}
+              className={type === option.value ? 'active' : ''}
+              onClick={() => setFilter('type', option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
+
+        <select value={category} onChange={(event) => setFilter('category', event.target.value)} aria-label="Category">
+          <option value="">All categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={status === 'all'}
+            onChange={(event) => setFilter('status', event.target.checked ? 'all' : '')}
+          />
+          Show returned items
+        </label>
       </section>
 
       <ErrorBox>{error}</ErrorBox>
 
       {loading ? (
-        <Spinner />
+        <SkeletonGrid />
       ) : posts.length === 0 ? (
-        <EmptyState icon={Inbox} title={filtered ? 'Nothing matches your search' : 'No posts yet'}>
-          <p>{filtered ? 'Try other words, or clear the filters.' : 'Be the first to post a lost or found item.'}</p>
-          {filtered && (
-            <button className="btn btn-ghost" onClick={() => { setSearchText(''); setParams({}, { replace: true }) }}>
-              Clear filters
-            </button>
-          )}
+        <EmptyState title={filtered ? 'Nothing matches your search' : 'No items yet'}>
+          <p>
+            {filtered
+              ? 'Try a shorter word, check the spelling, or include returned items. If you lost something, report it so people can contact you when it turns up.'
+              : 'When someone reports a lost or found item, it will appear here.'}
+          </p>
+          <div className="actions">
+            {filtered && (
+              <button className="btn btn-ghost" onClick={() => { setSearchText(''); setParams({}, { replace: true }) }}>
+                Clear filters
+              </button>
+            )}
+            <Link to="/new?type=LOST" className="btn btn-ghost">Report a lost item</Link>
+          </div>
         </EmptyState>
       ) : (
         <>
