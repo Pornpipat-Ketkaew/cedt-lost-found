@@ -63,13 +63,13 @@ export function Login() {
 
 export function Register() {
   const { user, register } = useAuth()
-  const goBack = useGoBack()
+  const navigate = useNavigate()
   const location = useLocation()
   const [form, setForm] = useState({ name: '', email: '', student_id: '', discord: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (user) return <Navigate to={backTo(location)} replace />
+  if (user && !busy) return <Navigate to={backTo(location)} replace />
 
   const update = (field) => (event) => setForm({ ...form, [field]: event.target.value })
 
@@ -78,8 +78,10 @@ export function Register() {
     setBusy(true)
     setError('')
     try {
-      await register(form)
-      goBack()
+      const created = await register(form)
+      // New accounts confirm their email first (if the server asks for it).
+      if (created.needs_verification) navigate('/verify', { replace: true, state: location.state })
+      else navigate(backTo(location), { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
@@ -124,6 +126,76 @@ export function Register() {
       </form>
       <p className="muted center">
         Already have an account? <Link to="/login" state={location.state}>Log in</Link>
+      </p>
+    </div>
+  )
+}
+
+export function Verify() {
+  const { user, verify, sendCode } = useAuth()
+  const goBack = useGoBack()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!user.needs_verification && !busy) return <Navigate to="/" replace />
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await verify(code)
+      goBack()
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  const resend = async () => {
+    setError('')
+    setInfo('')
+    try {
+      await sendCode()
+      setInfo(`A new code was sent to ${user.email}.`)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <div className="auth-page card">
+      <h1>Check your email</h1>
+      <p className="muted">
+        We sent a 6-digit code to <strong>{user.email}</strong>. Enter it below to finish setting up your
+        account. You need a verified email to post items and send claims.
+      </p>
+      <form onSubmit={submit} className="form">
+        <label>
+          Code
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            required
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
+            title="6 digits"
+            placeholder="123456"
+            className="code-input"
+          />
+        </label>
+        <ErrorBox>{error}</ErrorBox>
+        {info && <p className="hint" role="status">{info}</p>}
+        <button className="btn btn-primary btn-block" disabled={busy || code.length !== 6}>
+          {busy ? 'Checking…' : 'Verify email'}
+        </button>
+      </form>
+      <p className="muted center">No email after a minute? Check your spam folder.</p>
+      <p className="center">
+        <button type="button" className="btn-link" onClick={resend}>Send a new code</button>
       </p>
     </div>
   )

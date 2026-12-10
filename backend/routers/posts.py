@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Claim, Post, User
 from schemas import Category, PostCreate, PostDetail, PostPage, PostType, PostUpdate
-from security import get_current_user, get_optional_user
+from security import get_current_user, get_verified_user, get_optional_user
 from storage import delete_image, save_image
 
 router = APIRouter(prefix="/posts", tags=["posts"])
@@ -94,7 +94,7 @@ def list_posts(
 
 
 @router.post("", response_model=PostDetail, status_code=status.HTTP_201_CREATED)
-def create_post(data: PostCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_post(data: PostCreate, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     post = Post(**data.model_dump(), user_id=user.id)
     db.add(post)
     db.commit()

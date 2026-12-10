@@ -3,7 +3,8 @@ import Navbar from './components/Navbar.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Home from './pages/Home.jsx'
-import { Login, Register } from './pages/AuthPages.jsx'
+import { Login, Register, Verify } from './pages/AuthPages.jsx'
+import VerifyBanner from './components/VerifyBanner.jsx'
 import NotFound from './pages/NotFound.jsx'
 import PostForm from './pages/PostForm.jsx'
 import PostPage from './pages/PostPage.jsx'
@@ -14,6 +15,7 @@ export default function App() {
     <>
       <Navbar />
       <main className="container main">
+        <VerifyBanner />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/posts/:id" element={<PostPage />} />
@@ -22,6 +24,7 @@ export default function App() {
           <Route path="/me" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify" element={<RequireAuth><Verify /></RequireAuth>} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

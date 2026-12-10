@@ -264,3 +264,6 @@ select { width: auto; min-width: 160px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Email verification code: big, spaced digits that are easy to check. */
+.code-input { font-size: 1.4rem; letter-spacing: 0.4em; font-variant-numeric: tabular-nums; text-align: center; }

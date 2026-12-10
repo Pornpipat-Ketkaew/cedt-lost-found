@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
-from database import Base, SessionLocal, engine
+from database import SessionLocal
+from migrate import upgrade_database
 from models import Claim, Post, User
 from security import hash_password
 
@@ -51,7 +52,7 @@ POSTS = [
 
 
 def main() -> None:
-    Base.metadata.create_all(engine)
+    upgrade_database()
     with SessionLocal() as db:
         if db.scalar(select(User).limit(1)):
             print("The database already has users. Nothing to do.")
@@ -60,7 +61,8 @@ def main() -> None:
         users = {}
         for name, email, student_id, discord, role in USERS:
             user = User(name=name, email=email, student_id=student_id, discord=discord,
-                        role=role, password_hash=hash_password("password123"))
+                        role=role, email_verified=True,  # demo accounts
+                        password_hash=hash_password("password123"))
             db.add(user)
             users[email] = user
         db.flush()

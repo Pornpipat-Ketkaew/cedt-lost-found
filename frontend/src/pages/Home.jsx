@@ -24,8 +24,12 @@ export default function Home() {
   const [searchText, setSearchText] = useState(q)
   const [posts, setPosts] = useState([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  // Which filter combination the list on screen belongs to. While it differs
+  // from the current one, the new list is still loading.
+  const filterKey = JSON.stringify([q, type, category, status])
+  const [loadedKey, setLoadedKey] = useState(null)
+  const [error, setError] = useState({ key: null, message: '' })
+  const loading = loadedKey !== filterKey
 
   const setFilter = (key, value) => {
     const next = new URLSearchParams(params)
@@ -35,7 +39,12 @@ export default function Home() {
   }
 
   // Keep the box in sync when the URL changes (for example the Back button).
-  useEffect(() => setSearchText(q), [q])
+  // Adjusting state while rendering avoids an extra render from an effect.
+  const [lastQ, setLastQ] = useState(q)
+  if (q !== lastQ) {
+    setLastQ(q)
+    setSearchText(q)
+  }
 
   // Wait until the user stops typing for 300 ms before searching ("debounce").
   useEffect(() => {
@@ -48,27 +57,25 @@ export default function Home() {
   // Load the first page again whenever a filter changes.
   useEffect(() => {
     let cancelled = false // ignore old answers if the user changed filters meanwhile
-    setLoading(true)
-    setError('')
     api('/posts', { query: { q, type, category, status, limit: PAGE_SIZE } })
       .then((page) => {
         if (cancelled) return
         setPosts(page.items)
         setTotal(page.total)
       })
-      .catch((err) => !cancelled && setError(err.message))
-      .finally(() => !cancelled && setLoading(false))
+      .catch((err) => !cancelled && setError({ key: filterKey, message: err.message }))
+      .finally(() => !cancelled && setLoadedKey(filterKey))
     return () => {
       cancelled = true
     }
-  }, [q, type, category, status])
+  }, [q, type, category, status, filterKey])
 
   const loadMore = async () => {
     try {
       const page = await api('/posts', { query: { q, type, category, status, limit: PAGE_SIZE, offset: posts.length } })
       setPosts((current) => [...current, ...page.items])
     } catch (err) {
-      setError(err.message)
+      setError({ key: filterKey, message: err.message })
     }
   }
 
@@ -130,7 +137,7 @@ export default function Home() {
         </label>
       </section>
 
-      <ErrorBox>{error}</ErrorBox>
+      <ErrorBox>{error.key === filterKey ? error.message : ''}</ErrorBox>
 
       {loading ? (
         <SkeletonGrid />

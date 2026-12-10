@@ -1,9 +1,11 @@
 """Database tables. Each class is one table, each attribute is one column."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, Integer, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, func
+from sqlalchemy.sql import false as sql_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+import config
 from database import Base
 
 
@@ -19,11 +21,23 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(10), default="student")  # student | staff
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Email verification: a 6-digit code is emailed, and only its hash is stored.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sql_false())
+    verify_code_hash: Mapped[str | None] = mapped_column(String(64))
+    verify_code_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verify_code_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verify_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
     posts: Mapped[list["Post"]] = relationship(back_populates="author", passive_deletes=True)
 
     @property
     def is_staff(self) -> bool:
         return self.role == "staff"
+
+    @property
+    def needs_verification(self) -> bool:
+        """True if the server requires a verified email and this one isn't yet."""
+        return config.EMAIL_VERIFICATION and not self.email_verified
 
 
 class Post(Base):

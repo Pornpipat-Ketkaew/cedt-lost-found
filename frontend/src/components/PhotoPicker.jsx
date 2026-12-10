@@ -1,16 +1,11 @@
 import { Camera, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 
 // A file input with a preview. Calls onChange(file) or onChange(null).
 export default function PhotoPicker({ file, onChange, currentUrl, label = 'Add a photo' }) {
-  const [preview, setPreview] = useState(null)
-
-  useEffect(() => {
-    if (!file) return setPreview(null)
-    const url = URL.createObjectURL(file)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url) // free memory when the file changes
-  }, [file])
+  // A temporary browser URL for the chosen file, so it can be shown before upload.
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]) // free memory when the file changes
 
   const shown = preview || currentUrl
   return (

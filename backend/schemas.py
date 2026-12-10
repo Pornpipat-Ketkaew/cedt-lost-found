@@ -66,6 +66,12 @@ class UserMe(UserPublic):
     student_id: str | None
     discord: str | None
     created_at: datetime
+    email_verified: bool
+    needs_verification: bool
+
+
+class VerifyCode(Input):
+    code: str = Field(pattern=r"^\d{6}$", description="The 6-digit code from the email")
 
 
 class Contact(Output):

@@ -6,14 +6,12 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [ready, setReady] = useState(false) // false while we check a saved token
+  // false while we check a saved token (if there is no token, we are ready at once)
+  const [ready, setReady] = useState(() => !tokenStore.get())
 
   // On page load: if a token was saved earlier, ask the backend who it belongs to.
   useEffect(() => {
-    if (!tokenStore.get()) {
-      setReady(true)
-      return
-    }
+    if (!tokenStore.get()) return
     api('/auth/me')
       .then(setUser)
       .catch(() => tokenStore.clear()) // expired or invalid
@@ -34,13 +32,17 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (data) => finishLogin(await api('/auth/register', { method: 'POST', json: data })), [])
 
+  // Email verification: enter the 6-digit code, or ask for a new one.
+  const verify = useCallback(async (code) => finishLogin(await api('/auth/verify', { method: 'POST', json: { code } })), [])
+  const sendCode = useCallback(() => api('/auth/verify/send', { method: 'POST' }), [])
+
   const logout = useCallback(() => {
     tokenStore.clear()
     setUser(null)
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, setUser, ready, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, ready, login, register, verify, sendCode, logout }}>
       {children}
     </AuthContext.Provider>
   )
