@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- CodeQL security scanning on every push and weekly; results are in the Security tab.
+- Scheduled ping that keeps the free API server awake during the day, so the site opens quickly.
+
 ## [1.0.0] - 2026-12-08
 
 First public version.
