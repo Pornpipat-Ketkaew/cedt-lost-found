@@ -11,15 +11,18 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import config
-from database import Base, engine, get_db
+from database import get_db
+from migrate import upgrade_database
 from routers import auth, claims, posts
 from storage import read_image
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Runs once when the server starts: create any missing tables.
-    Base.metadata.create_all(engine)
+    # Runs once when the server starts: bring the tables up to date
+    # with the migrations in migrations/versions (see migrate.py).
+    if config.RUN_MIGRATIONS:
+        upgrade_database()
     yield
 
 
@@ -38,6 +41,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    """Safe defaults on every API answer (checked by tests/test_headers.py)."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    # The API only returns JSON and images, never pages, so it needs nothing else.
+    # /docs is the exception: it loads its page scripts from a CDN.
+    if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
+        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(posts.router)

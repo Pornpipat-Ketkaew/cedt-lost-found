@@ -6,8 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Email verification with a 6-digit code (sent through Brevo or Resend). A verified email is needed to post or claim.
+- Limits on failed logins (per account and per IP) and on sign-ups (per IP).
+- Database migrations with Alembic. Databases made before this are detected and upgraded safely.
+- Security headers (Content Security Policy, HSTS, nosniff, Referrer-Policy, Permissions-Policy) on the site and the API.
+- Frontend checks in CI: ESLint and Vitest unit tests.
 - CodeQL security scanning on every push and weekly; results are in the Security tab.
 - Scheduled ping that keeps the free API server awake during the day, so the site opens quickly.
+
+### Security
+- Staff rights now need a verified email. Before, anyone who signed up first with an address from `STAFF_EMAILS` became staff.
 
 ## [1.0.0] - 2026-12-08
 

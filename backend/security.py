@@ -62,7 +62,12 @@ def _user_from_token(token: str | None, db: Session) -> User | None:
         user_id = int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
-    return db.get(User, user_id)
+    user = db.get(User, user_id)
+    if user is not None and user.role != role_for(user):
+        # STAFF_EMAILS changed since this token was made: apply it right away.
+        user.role = role_for(user)
+        db.commit()
+    return user
 
 
 # ---------- Dependencies used by the routes ----------
@@ -86,3 +91,18 @@ def get_optional_user(
 ) -> User | None:
     """For public routes that show a little more to a logged-in user."""
     return _user_from_token(token, db)
+
+
+def get_verified_user(user: User = Depends(get_current_user)) -> User:
+    """For actions that need a proven email: posting and claiming."""
+    if user.needs_verification:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Please verify your email first")
+    return user
+
+
+# ---------- Roles ----------
+
+def role_for(user: User) -> str:
+    """Staff rights need BOTH a staff email in the settings AND a verified email.
+    Without the second check, whoever registered a TA's address first would get staff."""
+    return "staff" if user.email in config.STAFF_EMAILS and user.email_verified else "student"

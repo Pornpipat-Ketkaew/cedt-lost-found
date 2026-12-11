@@ -15,7 +15,7 @@ from database import get_db
 from models import Claim, Post, User
 from routers.posts import get_post_or_404, require_owner, to_detail
 from schemas import ClaimCreate, ClaimForPoster, ClaimOut, Contact, MyClaim, PostDetail
-from security import get_current_user
+from security import get_current_user, get_verified_user
 from storage import delete_image, read_image, save_image
 
 router = APIRouter(tags=["claims"])
@@ -47,7 +47,7 @@ def _now() -> datetime:
 
 @router.post("/posts/{post_id}/claims", response_model=ClaimOut, status_code=status.HTTP_201_CREATED)
 def create_claim(
-    post_id: int, data: ClaimCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    post_id: int, data: ClaimCreate, user: User = Depends(get_verified_user), db: Session = Depends(get_db)
 ):
     post = get_post_or_404(db, post_id)
     if post.user_id == user.id:

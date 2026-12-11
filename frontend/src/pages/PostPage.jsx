@@ -203,12 +203,15 @@ function ClaimPanel({ post }) {
   const isFound = post.type === 'FOUND'
 
   const loadMine = useCallback(() => {
-    if (!user) return setMyClaim(null)
-    api('/me/claims')
+    if (!user) return Promise.resolve()
+    return api('/me/claims')
       .then((claims) => setMyClaim(claims.find((c) => c.post_id === post.id) || null))
       .catch(() => setMyClaim(null))
   }, [user, post.id])
-  useEffect(loadMine, [loadMine])
+  useEffect(() => {
+    if (user) loadMine()
+  }, [user, loadMine])
+  const shownClaim = user ? myClaim : null
 
   const submit = async (event) => {
     event.preventDefault()
@@ -235,33 +238,33 @@ function ClaimPanel({ post }) {
     loadMine()
   }
 
-  if (myClaim === undefined) return null
+  if (shownClaim === undefined) return null
 
-  if (myClaim) {
+  if (shownClaim) {
     return (
       <section className="panel">
         <div className="panel-head">
           <h2>Your claim</h2>
-          <ClaimStatusBadge status={myClaim.status} />
+          <ClaimStatusBadge status={shownClaim.status} />
         </div>
-        <p className="claim-message">{myClaim.message}</p>
-        {myClaim.status === 'pending' && (
+        <p className="claim-message">{shownClaim.message}</p>
+        {shownClaim.status === 'pending' && (
           <>
             <p className="muted">{post.author.name} will check your message and reply here.</p>
             <button className="btn btn-ghost btn-sm" onClick={withdraw}>Withdraw claim</button>
           </>
         )}
-        {myClaim.status === 'approved' && (
+        {shownClaim.status === 'approved' && (
           <div className="notice notice-success">
             <CircleCheck size={20} />
             <div>
-              <strong>Approved. Contact {myClaim.poster_contact.name} to {isFound ? 'pick it up' : 'return it'}.</strong>
-              <Contact contact={myClaim.poster_contact} />
+              <strong>Approved. Contact {shownClaim.poster_contact.name} to {isFound ? 'pick it up' : 'return it'}.</strong>
+              <Contact contact={shownClaim.poster_contact} />
               {isFound && <small>Bring your student ID when you pick it up.</small>}
             </div>
           </div>
         )}
-        {myClaim.status === 'rejected' && <p className="muted">{post.author.name} decided this was not a match.</p>}
+        {shownClaim.status === 'rejected' && <p className="muted">{post.author.name} decided this was not a match.</p>}
         <ErrorBox>{error}</ErrorBox>
       </section>
     )
