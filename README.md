@@ -80,7 +80,7 @@ py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
 copy .env.example .env      # then put your PostgreSQL password in .env
-python seed.py              # optional: demo data, password for all accounts is password123
+python seed.py              # optional: demo data (with real photos), password for all accounts is password123
 uvicorn main:app --reload
 ```
 
