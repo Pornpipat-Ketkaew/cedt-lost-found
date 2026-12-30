@@ -7,7 +7,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import config
@@ -80,6 +79,7 @@ def home():
 
 
 @app.get("/health", tags=["status"])
-def health(db: Session = Depends(get_db)):
-    db.execute(text("SELECT 1"))  # also checks the database is reachable
+def health():
+    # Render calls this every few seconds. It must not touch the database: that
+    # keeps Neon awake all day and uses up its free monthly compute hours.
     return {"status": "ok"}
