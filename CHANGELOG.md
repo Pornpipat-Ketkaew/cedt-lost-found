@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - CodeQL security scanning on every push and weekly; results are in the Security tab.
 - Scheduled ping that keeps the free API server awake during the day, so the site opens quickly.
 
+### Fixed
+- The health check no longer queries the database. It kept the free Neon database awake all day, which used up its monthly compute hours and took the site down.
+
 ### Security
 - Staff rights now need a verified email. Before, anyone who signed up first with an address from `STAFF_EMAILS` became staff.
 
